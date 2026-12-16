@@ -1,0 +1,11 @@
+[package]
+name = "netinter"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tao = "0.30"
+wry = { version = "0.47", features = ["devtools"] }
+
+[build-dependencies]
+winresource = "0.1"
