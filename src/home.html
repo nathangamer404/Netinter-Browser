@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Nova Aba - Netinter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    background: radial-gradient(circle at top, #1e1b2e 0%, #0f0f12 70%);
+    color: #e1e1e6; height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 30px; user-select: none;
+  }
+  .logo {
+    font-size: 44px; font-weight: 800; letter-spacing: 3px;
+    background: linear-gradient(90deg, #8257e5, #04d361);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .search-box {
+    width: 90%; max-width: 560px; display: flex; background: #18181b;
+    border: 1px solid #323238; border-radius: 28px; padding: 6px 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45); transition: 0.2s;
+  }
+  .search-box:focus-within { border-color: #8257e5; box-shadow: 0 0 0 3px rgba(130, 87, 229, 0.2); }
+  .search-box input {
+    flex: 1; background: transparent; border: none; color: #fff;
+    font-size: 15px; height: 38px; outline: none;
+  }
+  .shortcuts {
+    display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 640px;
+  }
+  .card {
+    position: relative; background: #18181b; border: 1px solid #29292e; border-radius: 14px;
+    width: 108px; height: 106px; padding: 14px 8px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: 0.18s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #8257e5; background: #202024; }
+  .del-btn {
+    display: none; position: absolute; top: 6px; right: 6px; width: 18px; height: 18px;
+    border-radius: 50%; border: none; background: #323238; color: #e1e1e6;
+    font-size: 12px; cursor: pointer; align-items: center; justify-content: center;
+  }
+  .card:hover .del-btn { display: flex; }
+  .del-btn:hover { background: #e53935; color: #fff; }
+  .icon-wrap {
+    width: 36px; height: 36px; border-radius: 10px; background: #202024;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .icon-wrap img { width: 26px; height: 26px; object-fit: contain; }
+  .fallback-icon {
+    width: 100%; height: 100%; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #8257e5;
+  }
+  .add-icon { font-size: 24px; color: #a8a8b3; font-weight: 400; }
+  .label {
+    font-size: 12px; color: #c4c4cc; max-width: 92px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    align-items: center; justify-content: center; z-index: 999;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #18181b; border: 1px solid #323238; border-radius: 16px;
+    padding: 20px; width: 320px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+  }
+  .modal h3 { font-size: 15px; color: #fff; margin-bottom: 2px; }
+  .modal input {
+    background: #121214; border: 1px solid #323238; border-radius: 10px;
+    height: 36px; padding: 0 12px; color: #fff; font-size: 13px; outline: none;
+  }
+  .modal input:focus { border-color: #8257e5; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .btn { padding: 7px 14px; border-radius: 8px; border: none; font-size: 12.5px; cursor: pointer; }
+  .btn-cancel { background: #29292e; color: #c4c4cc; }
+  .btn-save { background: #8257e5; color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="logo">NETINTER</div>
+  <div class="search-box">
+    <input id="q" type="text" placeholder="Pesquisar no Google ou digitar URL..." autofocus />
+  </div>
+  <div id="shortcuts" class="shortcuts"></div>
+
+  <div id="modal" class="modal-bg" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <h3>Novo Atalho</h3>
+      <input id="sc-name" type="text" placeholder="Nome (ex: YouTube)" />
+      <input id="sc-url" type="text" placeholder="Endereço (ex: youtube.com)" />
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn btn-save" onclick="saveShortcut()">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const q = document.getElementById('q');
+  const shortcutsEl = document.getElementById('shortcuts');
+  const modal = document.getElementById('modal');
+  const scName = document.getElementById('sc-name');
+  const scUrl = document.getElementById('sc-url');
+
+  function getDomain(url) {
+    try {
+      return new URL(url).hostname;
+    } catch (e) {
+      return url.replace(/^https?:\/\//, '').split('/')[0];
+    }
+  }
+
+  window.renderShortcuts = function(list) {
+    shortcutsEl.innerHTML = '';
+    list.forEach(function(item, idx) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.onclick = function() { window.location.href = item.url; };
+
+      const del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '×';
+      del.title = 'Remover';
+      del.onclick = function(e) {
+        e.stopPropagation();
+        window.ipc.postMessage('del_shortcut:' + idx);
+      };
+
+      const wrap = document.createElement('div');
+      wrap.className = 'icon-wrap';
+
+      const domain = getDomain(item.url);
+      const img = document.createElement('img');
+      img.src = 'https://gstatic.com' + '/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://' + encodeURIComponent(domain) + '&size=64';
+
+      const fallback = document.createElement('span');
+      fallback.className = 'fallback-icon';
+      fallback.style.display = 'none';
+      fallback.textContent = (item.name[0] || 'W').toUpperCase();
+
+      let triedDirect = false;
+      img.onerror = function() {
+        if (!triedDirect) {
+          triedDirect = true;
+          img.src = 'https://' + domain + '/favicon.ico';
+        } else {
+          img.style.display = 'none';
+          fallback.style.display = 'flex';
+        }
+      };
+
+      wrap.appendChild(img);
+      wrap.appendChild(fallback);
+
+      const lbl = document.createElement('div');
+      lbl.className = 'label';
+      lbl.textContent = item.name;
+
+      card.appendChild(del);
+      card.appendChild(wrap);
+      card.appendChild(lbl);
+      shortcutsEl.appendChild(card);
+    });
+
+    const addCard = document.createElement('div');
+    addCard.className = 'card';
+    addCard.title = 'Adicionar atalho';
+    addCard.onclick = openModal;
+    addCard.innerHTML = '<div class="icon-wrap"><span class="add-icon">+</span></div><div class="label">Adicionar</div>';
+    shortcutsEl.appendChild(addCard);
+  };
+
+  q.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && q.value.trim()) {
+      let val = q.value.trim();
+      if (!val.startsWith('http://') && !val.startsWith('https://')) {
+        val = (val.includes('.') && !val.includes(' '))
+          ? 'https://' + val
+          : 'https://google.com' + '/search?q=' + encodeURIComponent(val);
+      }
+      window.location.href = val;
+    }
+  });
+
+  function openModal() {
+    scName.value = '';
+    scUrl.value = '';
+    modal.classList.add('show');
+    scName.focus();
+  }
+
+  function closeModal() { modal.classList.remove('show'); }
+
+  function saveShortcut() {
+    let name = scName.value.trim();
+    let url = scUrl.value.trim();
+    if (!url) return;
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://' + url;
+    }
+    if (!name) {
+      name = url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+    }
+    closeModal();
+    window.ipc.postMessage('add_shortcut:' + name + '|' + url);
+  }
+
+  scUrl.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') saveShortcut();
+  });
+
+  window.ipc.postMessage('req_shortcuts');
+</script>
+</body>
+</html>

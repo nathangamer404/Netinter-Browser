@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  html, body {
+    background: #18181b; color: #e1e1e6; width: 100%; height: 100%;
+    overflow: hidden; user-select: none;
+  }
+  body {
+    border: 1px solid #323238; padding: 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .pop-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 8px; border-bottom: 1px solid #29292e; font-size: 13px; font-weight: 600;
+  }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .pop-link { color: #8257e5; font-size: 11.5px; cursor: pointer; }
+  .pop-link:hover { text-decoration: underline; }
+  .close-x {
+    background: transparent; border: none; color: #8d8d99; font-size: 14px;
+    cursor: pointer; width: 22px; height: 22px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .close-x:hover { background: #323238; color: #fff; }
+  .dl-empty { color: #8d8d99; font-size: 12px; text-align: center; padding: 45px 0; }
+  .dl-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: #202024; padding: 8px 10px; border-radius: 8px; font-size: 12px;
+  }
+  .dl-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .dl-badge { color: #04d361; font-size: 11px; font-weight: 600; }
+  .menu-opt {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 10px; border-radius: 8px; font-size: 12.5px; cursor: pointer;
+  }
+  .menu-opt:hover { background: #29292e; }
+</style>
+</head>
+<body>
+  <div id="view-downloads" style="display:none; flex-direction:column; gap:6px; height:100%;">
+    <div class="pop-header">
+      <span>Downloads</span>
+      <div class="header-actions">
+        <span class="pop-link" onclick="send('open_dl_folder')">Abrir pasta</span>
+        <button class="close-x" onclick="send('close_popup')" title="Fechar (Esc)">✕</button>
+      </div>
+    </div>
+    <div id="dl-list"><div class="dl-empty">Nenhum download recente</div></div>
+  </div>
+
+  <div id="view-menu" style="display:none; flex-direction:column; gap:2px; height:100%;">
+    <div class="pop-header" style="margin-bottom: 4px;">
+      <span>Opções</span>
+      <button class="close-x" onclick="send('close_popup')" title="Fechar (Esc)">✕</button>
+    </div>
+    <div class="menu-opt" onclick="send('nav:https://html5test.co')"><span>🌐 Testar HTML5</span></div>
+    <div class="menu-opt" onclick="send('zoom_in')"><span>🔍 Aumentar Zoom</span><span>+</span></div>
+    <div class="menu-opt" onclick="send('zoom_out')"><span>🔍 Diminuir Zoom</span><span>-</span></div>
+    <div class="menu-opt" onclick="send('zoom_reset')"><span>🔍 Zoom Padrão</span><span>100%</span></div>
+    <div class="menu-opt" onclick="send('fullscreen')"><span>⛶ Tela Cheia</span><span>F11</span></div>
+    <div class="menu-opt" onclick="send('devtools')"><span>🛠️ DevTools</span><span>F12</span></div>
+  </div>
+
+<script>
+  const viewDl = document.getElementById('view-downloads');
+  const viewMenu = document.getElementById('view-menu');
+  const dlListEl = document.getElementById('dl-list');
+
+  function send(cmd) { window.ipc.postMessage(cmd); }
+
+  window.setMode = function(mode, downloads) {
+    viewDl.style.display = (mode === 'downloads') ? 'flex' : 'none';
+    viewMenu.style.display = (mode === 'menu') ? 'flex' : 'none';
+    if (mode === 'downloads') renderDownloads(downloads || []);
+  };
+
+  function renderDownloads(list) {
+    if (!list || list.length === 0) {
+      dlListEl.innerHTML = '<div class="dl-empty">Nenhum download recente</div>';
+      return;
+    }
+    dlListEl.innerHTML = '';
+    let hasPending = false;
+
+    list.slice(-5).reverse().forEach(function(d) {
+      if (!d.done) hasPending = true;
+
+      const row = document.createElement('div');
+      row.className = 'dl-row';
+
+      const name = document.createElement('span');
+      name.className = 'dl-name';
+      name.textContent = d.name;
+
+      const act = document.createElement('span');
+      if (d.done) {
+        act.className = 'pop-link';
+        act.textContent = 'Abrir';
+        act.onclick = function() { send('open_file:' + d.path); };
+      } else {
+        act.className = 'dl-badge';
+        act.textContent = 'Baixando...';
+      }
+
+      row.appendChild(name);
+      row.appendChild(act);
+      dlListEl.appendChild(row);
+    });
+
+    if (hasPending) {
+      setTimeout(function() { send('refresh_dl'); }, 700);
+    }
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') send('close_popup');
+  });
+</script>
+</body>
+</html>

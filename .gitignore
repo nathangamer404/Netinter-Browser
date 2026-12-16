@@ -1,0 +1,19 @@
+# Pasta de compilação do Cargo / Rust (nunca enviar)
+/target
+**/*.rs.bk
+
+# Executáveis e instaladores gerados localmente
+*.exe
+*.msi
+*.pdb
+
+# Arquivos de ambiente e segredos locais
+.env
+.env.*
+
+# Arquivos temporários do Windows e editores (VS Code)
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
